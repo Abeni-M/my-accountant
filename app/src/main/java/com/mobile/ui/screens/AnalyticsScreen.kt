@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
@@ -35,7 +36,7 @@ private enum class ReportPeriod(val label: String) {
 }
 
 @Composable
-fun AnalyticsScreen() {
+fun AnalyticsScreen(onNavigateToExport: () -> Unit = {}) {
     val colors = LocalEthiopianColors.current
     val transactions by FinanceRepository.transactions.collectAsState()
     val currencyCode by SettingsRepository.currency.collectAsState()
@@ -134,12 +135,25 @@ fun AnalyticsScreen() {
     ) {
         Spacer(modifier = Modifier.height(14.dp))
 
-        Text(
-            text = "Analytics & Reports",
-            color = colors.textPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Analytics & Reports",
+                color = colors.textPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = onNavigateToExport) {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = "Export Report",
+                    tint = colors.emeraldPrimary
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

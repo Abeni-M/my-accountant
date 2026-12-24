@@ -140,7 +140,9 @@ fun AppNavigation() {
                 "accounts" -> AccountsScreen(
                     onBack = { navigateTo(if (previousRoute in MAIN_TAB_ROUTES) previousRoute else "home") }
                 )
-                "analytics" -> AnalyticsScreen()
+                "analytics" -> AnalyticsScreen(
+                    onNavigateToExport = { navigateTo("export_financial_statement") }
+                )
                 "budget" -> BudgetScreen()
                 "profile" -> ProfileScreen(onBack = { navigateTo("home") }, onNavigate = { navigateTo(it) })
                 "tools" -> ToolsScreen(onNavigate = { navigateTo(it) })

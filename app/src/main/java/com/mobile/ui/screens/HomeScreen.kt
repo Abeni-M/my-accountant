@@ -88,16 +88,18 @@ fun HomeScreen(
         label = "syncSpinAngle"
     )
 
-    suspend fun runSync() {
+    suspend fun runSync(fullResync: Boolean = false) {
+        if (isSyncing) return
         isSyncing = true
         try {
-            val result = FinanceRepository.syncHistoricalSms(context, fullResync = true)
+            val result = FinanceRepository.syncHistoricalSms(context, fullResync = fullResync)
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            Toast.makeText(
-                context,
-                "Synced ${result.transactionsParsed} records across ${result.bankCount} accounts",
-                Toast.LENGTH_SHORT
-            ).show()
+            val msg = if (result.newTransactionsAdded > 0) {
+                "Synced ${result.newTransactionsAdded} new records (${result.bankCount} banks)"
+            } else {
+                "Up to date • ${result.smsScanned} messages checked"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {
             Toast.makeText(context, "Sync complete", Toast.LENGTH_SHORT).show()
         } finally {
@@ -118,6 +120,7 @@ fun HomeScreen(
         val readSmsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
         if (readSmsGranted) {
             SmsObserver.register(context)
+            launch { FinanceRepository.syncHistoricalSms(context, fullResync = false) }
         }
     }
 

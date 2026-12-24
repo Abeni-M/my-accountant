@@ -34,12 +34,17 @@ import com.mobile.data.Data
 import com.mobile.data.FinanceRepository
 import com.mobile.data.SettingsRepository
 import com.mobile.data.Transaction
+import com.mobile.data.isSameCalendarDay
+import com.mobile.data.isSameCalendarMonth
+import com.mobile.data.isWithinRollingWindow
+import com.mobile.data.parseTransactionDate
 import com.mobile.ui.components.FintechFilterChip
 import com.mobile.ui.components.TransactionDetailSheet
 import com.mobile.ui.theme.LocalEthiopianColors
 import com.mobile.ui.theme.categoryColor
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 private enum class TxSortOption(val label: String) {
@@ -53,6 +58,13 @@ private enum class TxTypeFilter(val label: String) {
     ALL("All"),
     INCOME("Income"),
     EXPENSES("Expenses")
+}
+
+private enum class TxDateFilter(val label: String) {
+    ALL("All Dates"),
+    TODAY("Today"),
+    WEEK("This Week"),
+    MONTH("This Month")
 }
 
 private val fullDateTimeFormat = ThreadLocal.withInitial { SimpleDateFormat("MMM dd, yyyy hh:mm a", Locale.getDefault()) }
@@ -111,9 +123,12 @@ fun TransactionHistoryScreen(
     var sortOption by remember { mutableStateOf(TxSortOption.NEWEST) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var typeFilter by remember { mutableStateOf(TxTypeFilter.ALL) }
+    var dateFilter by remember { mutableStateOf(TxDateFilter.ALL) }
+    var dateMenuExpanded by remember { mutableStateOf(false) }
     var selectedCategoryFilter by remember { mutableStateOf<String?>(null) }
     var categoryMenuExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    val now = remember { Calendar.getInstance() }
 
     val availableCategories = remember(transactions) {
         transactions.map { it.category }.distinct().sorted()
@@ -128,7 +143,7 @@ fun TransactionHistoryScreen(
         }
     }
 
-    val filteredTransactions = remember(sortedTransactions, searchQuery, typeFilter, selectedCategoryFilter) {
+    val filteredTransactions = remember(sortedTransactions, searchQuery, typeFilter, dateFilter, selectedCategoryFilter) {
         val query = searchQuery.trim()
         val normalizedAmountQuery = query.replace(",", "").removePrefix("+").removePrefix("-")
         sortedTransactions.filter { tx ->
@@ -136,6 +151,12 @@ fun TransactionHistoryScreen(
                 TxTypeFilter.ALL -> true
                 TxTypeFilter.INCOME -> tx.type == "credit"
                 TxTypeFilter.EXPENSES -> tx.type == "debit"
+            }
+            val matchesDate = when (dateFilter) {
+                TxDateFilter.ALL -> true
+                TxDateFilter.TODAY -> parseTransactionDate(tx.date)?.let { isSameCalendarDay(it, now) } ?: false
+                TxDateFilter.WEEK -> parseTransactionDate(tx.date)?.let { isWithinRollingWindow(now, it, 7 * 24 * 60 * 60 * 1000L) } ?: false
+                TxDateFilter.MONTH -> parseTransactionDate(tx.date)?.let { isSameCalendarMonth(it, now) } ?: false
             }
             val matchesCat = selectedCategoryFilter == null || tx.category == selectedCategoryFilter
             val matchesQuery = query.isEmpty() ||
@@ -145,7 +166,7 @@ fun TransactionHistoryScreen(
                 tx.reason.contains(query, ignoreCase = true) ||
                 (normalizedAmountQuery.isNotEmpty() &&
                     Data.formatBalance(tx.amount).replace(",", "").contains(normalizedAmountQuery))
-            matchesType && matchesCat && matchesQuery
+            matchesType && matchesDate && matchesCat && matchesQuery
         }
     }
 
@@ -331,6 +352,34 @@ fun TransactionHistoryScreen(
                             onClick = {
                                 selectedCategoryFilter = cat
                                 categoryMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            Box {
+                FintechFilterChip(
+                    label = dateFilter.label,
+                    selected = dateFilter != TxDateFilter.ALL,
+                    onClick = { dateMenuExpanded = true }
+                )
+                DropdownMenu(
+                    expanded = dateMenuExpanded,
+                    onDismissRequest = { dateMenuExpanded = false },
+                    modifier = Modifier.background(colors.surfaceElevated)
+                ) {
+                    TxDateFilter.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    option.label,
+                                    color = if (dateFilter == option) colors.emeraldPrimary else colors.textPrimary
+                                )
+                            },
+                            onClick = {
+                                dateFilter = option
+                                dateMenuExpanded = false
                             }
                         )
                     }

@@ -240,13 +240,29 @@ fun TransactionDetailSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            TextButton(
-                onClick = onClose,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Close", color = colors.textSecondary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                OutlinedButton(
+                    onClick = {
+                        FinanceRepository.deleteTransaction(transaction.id)
+                        onClose()
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.expense.copy(alpha = 0.6f))
+                ) {
+                    Text("Delete", color = colors.expense, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                TextButton(
+                    onClick = onClose,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Close", color = colors.textSecondary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

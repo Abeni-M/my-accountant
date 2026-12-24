@@ -51,6 +51,7 @@ fun AccountsScreen(onBack: () -> Unit) {
     }
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingAccount by remember { mutableStateOf<Account?>(null) }
 
     Column(
         modifier = Modifier
@@ -201,6 +202,7 @@ fun AccountsScreen(onBack: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(colors.surfaceElevated)
                             .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                            .clickable { editingAccount = account }
                             .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -438,6 +440,91 @@ fun AccountsScreen(onBack: () -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    val accountToEdit = editingAccount
+    if (accountToEdit != null) {
+        var editLabel by remember(accountToEdit.id) { mutableStateOf(accountToEdit.label) }
+        var editNumber by remember(accountToEdit.id) { mutableStateOf(accountToEdit.accountNumber) }
+        var editBalance by remember(accountToEdit.id) { mutableStateOf(accountToEdit.balance.toString()) }
+
+        AlertDialog(
+            onDismissRequest = { editingAccount = null },
+            containerColor = colors.surfaceElevated,
+            title = {
+                Text("Edit Account", color = colors.textPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editLabel,
+                        onValueChange = { editLabel = it },
+                        label = { Text("Account Name", color = colors.textSecondary) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                            focusedBorderColor = colors.emeraldPrimary,
+                            unfocusedBorderColor = colors.border,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = editNumber,
+                        onValueChange = { editNumber = it },
+                        label = { Text("Account Number", color = colors.textSecondary) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                            focusedBorderColor = colors.emeraldPrimary,
+                            unfocusedBorderColor = colors.border,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = editBalance,
+                        onValueChange = { input -> editBalance = input.filter { it.isDigit() || it == '.' || it == '-' } },
+                        label = { Text("Balance ($currencyCode)", color = colors.textSecondary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                            focusedBorderColor = colors.emeraldPrimary,
+                            unfocusedBorderColor = colors.border,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                FintechPrimaryButton(
+                    text = "Update Account",
+                    onClick = {
+                        val updated = accountToEdit.copy(
+                            label = editLabel.trim().ifBlank { accountToEdit.label },
+                            accountNumber = editNumber.trim().ifBlank { accountToEdit.accountNumber },
+                            balance = editBalance.toDoubleOrNull() ?: accountToEdit.balance
+                        )
+                        FinanceRepository.saveAccount(updated)
+                        editingAccount = null
+                        Toast.makeText(context, "Account updated", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { editingAccount = null }) {
                     Text("Cancel", color = colors.textSecondary)
                 }
             }

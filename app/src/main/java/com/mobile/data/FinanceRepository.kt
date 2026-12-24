@@ -513,12 +513,19 @@ data class SyncResult(
                 val toInsert = if (deletedIds.isEmpty()) newTransactions else newTransactions.filter { it.id !in deletedIds }
                 addedCount = toInsert.size
                 if (toInsert.isNotEmpty()) {
-                    val calibratedAccounts = mutableSetOf<String>()
+                    // Cache bank/account resolution per unique (bankShortName, canonicalKey)
+                    // so batch SMS sync doesn't repeat Room queries for every message.
+                    val accountCache = HashMap<String, AccountEntity?>()
+                    val latestBalanceByAccountId = LinkedHashMap<String, Double>()
                     toInsert.forEach { tx ->
-                        val account = ensureBankAndAccount(tx)
-                        if (account != null && tx.balance != null && calibratedAccounts.add(account.id)) {
-                            db.accountDao().updateBalance(account.id, tx.balance)
+                        val cacheKey = "${tx.bankShortName}:${tx.accountSuffix.orEmpty()}"
+                        val account = accountCache.getOrPut(cacheKey) { ensureBankAndAccount(tx) }
+                        if (account != null && tx.balance != null && !latestBalanceByAccountId.containsKey(account.id)) {
+                            latestBalanceByAccountId[account.id] = tx.balance
                         }
+                    }
+                    latestBalanceByAccountId.forEach { (accountId, balance) ->
+                        db.accountDao().updateBalance(accountId, balance)
                     }
                     db.transactionDao().insertIgnoringExisting(toInsert.map { it.toEntity() })
                 }

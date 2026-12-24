@@ -3,6 +3,7 @@ package com.mobile.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,21 +15,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mobile.R
 import com.mobile.ui.theme.LocalEthiopianColors
 
 /**
- * Custom vector logo for MY ACCOUNTANT:
- * Three rising fintech bars with a sweeping blue-to-mint growth arrow.
+ * Custom Abeni M / MY ACCOUNTANT logo badge.
  */
 @Composable
 fun MyAccountantLogo(
@@ -36,71 +38,16 @@ fun MyAccountantLogo(
     size: Dp = 56.dp
 ) {
     val colors = LocalEthiopianColors.current
-    val mint = colors.emeraldPrimary
-    val blue = colors.goldAccent
-
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-
-        // Three rising bars
-        val barWidth = w * 0.17f
-        val gap = w * 0.08f
-        val startX = w * 0.16f
-        val baseY = h * 0.84f
-
-        val barHeights = listOf(h * 0.24f, h * 0.36f, h * 0.50f)
-        val barColors = listOf(
-            blue.copy(alpha = 0.85f),
-            Color(0xFF42B2D5),
-            mint
-        )
-
-        barHeights.forEachIndexed { index, bh ->
-            val x = startX + index * (barWidth + gap)
-            drawRoundRect(
-                color = barColors[index],
-                topLeft = Offset(x, baseY - bh),
-                size = Size(barWidth, bh),
-                cornerRadius = CornerRadius(barWidth * 0.3f, barWidth * 0.3f)
-            )
-        }
-
-        // Sweeping growth arrow above the bars
-        val arrowPath = Path().apply {
-            moveTo(w * 0.14f, h * 0.48f)
-            quadraticBezierTo(w * 0.48f, h * 0.38f, w * 0.80f, h * 0.16f)
-        }
-        drawPath(
-            path = arrowPath,
-            brush = Brush.linearGradient(
-                colors = listOf(blue, mint),
-                start = Offset(w * 0.14f, h * 0.48f),
-                end = Offset(w * 0.84f, h * 0.16f)
-            ),
-            style = Stroke(
-                width = w * 0.09f,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-
-        // Arrowhead
-        val headPath = Path().apply {
-            moveTo(w * 0.66f, h * 0.15f)
-            lineTo(w * 0.83f, h * 0.14f)
-            lineTo(w * 0.78f, h * 0.30f)
-        }
-        drawPath(
-            path = headPath,
-            color = mint,
-            style = Stroke(
-                width = w * 0.085f,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-    }
+    val shape = RoundedCornerShape(size * 0.24f)
+    Image(
+        painter = painterResource(id = R.drawable.abeni_m_logo),
+        contentDescription = "Abeni M - MY ACCOUNTANT Logo",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .border(1.dp, colors.border, shape)
+    )
 }
 
 @Composable
